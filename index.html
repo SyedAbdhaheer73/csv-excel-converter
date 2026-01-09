@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>CSV ⇄ Excel Converter</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #0f172a;
+      color: #e5e7eb;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+    }
+    .box {
+      background: #020617;
+      padding: 30px;
+      border-radius: 10px;
+      width: 460px;
+      text-align: center;
+      box-shadow: 0 0 20px rgba(0,0,0,0.6);
+    }
+    h2 {
+      margin-bottom: 10px;
+    }
+    select, input[type="file"] {
+      margin: 12px 0;
+      padding: 6px;
+      width: 100%;
+    }
+    button {
+      background: #22c55e;
+      border: none;
+      padding: 10px;
+      font-size: 16px;
+      border-radius: 6px;
+      cursor: pointer;
+      margin-top: 12px;
+      width: 100%;
+    }
+    button:hover {
+      background: #16a34a;
+    }
+    .note {
+      font-size: 12px;
+      color: #94a3b8;
+      margin-top: 15px;
+    }
+  </style>
+</head>
+<body>
+
+<div class="box">
+  <h2>CSV ⇄ Excel Converter</h2>
+
+  <select id="mode">
+    <option value="csv_to_excel">CSV → Excel (.xlsx)</option>
+    <option value="excel_to_csv">Excel (.xls / .xlsx) → CSV</option>
+  </select>
+
+  <input type="file" id="fileInput" />
+
+  <button onclick="convert()">Convert & Download</button>
+
+  <p class="note">
+    Runs fully in your browser.<br/>
+    No upload. No tracking.
+  </p>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+<script>
+function convert() {
+  const mode = document.getElementById("mode").value;
+  const fileInput = document.getElementById("fileInput");
+  const file = fileInput.files[0];
+
+  if (!file) {
+    alert("Please select a file");
+    return;
+  }
+
+  const reader = new FileReader();
+
+  reader.onload = function(e) {
+    const data = e.target.result;
+    let workbook;
+
+    if (mode === "csv_to_excel") {
+      workbook = XLSX.read(data, { type: "string" });
+      XLSX.writeFile(workbook, replaceExt(file.name, ".xlsx"));
+    } else {
+      workbook = XLSX.read(data, { type: "binary" });
+      const sheetName = workbook.SheetNames[0];
+      const csv = XLSX.utils.sheet_to_csv(workbook.Sheets[sheetName]);
+      download(csv, replaceExt(file.name, ".csv"));
+    }
+  };
+
+  if (mode === "csv_to_excel") {
+    reader.readAsText(file);
+  } else {
+    reader.readAsBinaryString(file);
+  }
+}
+
+function replaceExt(filename, newExt) {
+  return filename.replace(/\.[^/.]+$/, "") + newExt;
+}
+
+function download(content, filename) {
+  const blob = new Blob([content], { type: "text/csv;charset=utf-8;" });
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(blob);
+  link.download = filename;
+  link.click();
+}
+</script>
+
+</body>
+</html>
